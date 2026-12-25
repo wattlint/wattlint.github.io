@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WattLint: catch energy waste before it ships</title>
+<meta name="description" content="Open source tools that measure the energy a program uses and fail the pull request that makes it worse.">
+<link rel="canonical" href="https://wattlint.github.io/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="WattLint">
+<meta property="og:description" content="Open source tools that measure the energy a program uses and fail the pull request that makes it worse.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wattlint.github.io/">
+<meta property="og:image" content="https://wattlint.github.io/logo.png">
+<meta name="twitter:card" content="summary">
+<style>
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-semi-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-400.woff2) format("woff2"); }
+
+:root {
+  --yellow: #eab308;
+  --black: #0a0a0a;
+  --red: #b91c1c;
+  --paper: #fff;
+  --pale: #fdf3cf;
+  --display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--black); font: 400 1.125rem/1.6 Barlow, sans-serif; }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+h1, h2, strong, th, .button, .name { font-family: var(--display); font-weight: 600; }
+h1 { font-size: clamp(2.9rem, 8.4vw, 6.5rem); line-height: .95; letter-spacing: -.02em; margin: 0; max-width: 11ch; }
+h2 { font-size: clamp(1.8rem, 3.6vw, 2.5rem); line-height: 1.1; letter-spacing: -.01em; margin: 0 0 1rem; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre { margin: 0 0 1rem; padding: 1.1rem 1.25rem; background: var(--pale); overflow-x: auto; line-height: 1.55; }
+pre code { font-size: .92rem; }
+
+.top { background: var(--yellow); padding: 1.5rem 0 4rem; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-bottom: clamp(2.5rem, 7vw, 5rem); }
+.name { font-size: 1.4rem; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.lead { font-size: clamp(1.2rem, 2vw, 1.4rem); line-height: 1.45; margin: 1.75rem 0 0; max-width: 46ch; }
+
+figure { margin: clamp(2.5rem, 6vw, 4.5rem) 0 0; }
+.metric { display: grid; grid-template-columns: 10rem 1fr; gap: .4rem 1.5rem; padding: 1.1rem 0; border-top: 3px solid var(--black); }
+.metric > strong { grid-row: span 2; font-size: 1.7rem; line-height: 1.2; }
+.run { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; min-height: 2.5rem; }
+.track { display: flex; align-items: center; gap: .7rem; }
+.fill { position: relative; height: 1.5rem; background: var(--black); flex: 0 0 calc((100% - 6rem) * var(--part)); }
+.track b { font: 600 1.35rem/1 var(--display); white-space: nowrap; }
+.squiggle { position: absolute; left: 0; right: 0; top: calc(100% + 3px); height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='9'%3E%3Cpath d='M0 4.5Q4.5 -1.5 9 4.5T18 4.5' fill='none' stroke='%23b91c1c' stroke-width='3'/%3E%3C/svg%3E") repeat-x; }
+figcaption { border-top: 3px solid var(--black); padding-top: 1rem; max-width: 66ch; }
+
+section { padding: clamp(3rem, 7vw, 5rem) 0 0; }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem 4rem; align-items: start; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .7rem 1.25rem .7rem 0; border-bottom: 1px solid #c9c4b4; }
+thead th { border-bottom: 3px solid var(--black); }
+tbody th { font-size: 1.15rem; }
+.button { display: inline-block; background: var(--black); color: #fff; text-decoration: none; padding: .7rem 1.25rem; font-size: 1.15rem; }
+.button:hover { background: var(--red); }
+footer { margin-top: clamp(3rem, 7vw, 5rem); background: var(--black); color: #fff; padding: 2rem 0; }
+footer p { margin: 0; max-width: none; }
+
+@media (max-width: 46rem) {
+  .split, .metric { grid-template-columns: minmax(0, 1fr); }
+  .metric > strong { grid-row: auto; }
+  .run { grid-template-columns: 1fr; padding-bottom: .6rem; }
+  th, td { padding-right: .75rem; font-size: 1rem; line-height: 1.4; }
+  pre code { font-size: .8rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <span class="name">WattLint</span>
+      <nav aria-label="Projects">
+        <a href="https://github.com/wattlint/watt-sampler">watt-sampler</a>
+        <a href="https://github.com/wattlint/energy-gate">energy-gate</a>
+        <a href="https://github.com/wattlint">GitHub</a>
+      </nav>
+    </div>
+
+    <h1>Catch energy waste before it ships.</h1>
+    <p class="lead">WattLint measures how much energy a program uses and fails the pull request that makes it worse. It is free and open source.</p>
+
+    <figure>
+      <div class="metric">
+        <strong>Time</strong>
+        <div class="run"><span>Fast cores</span><span class="track"><span class="fill" style="--part:.289"></span><b>0.62 s</b></span></div>
+        <div class="run"><span>Efficient cores</span><span class="track"><span class="fill" style="--part:1"></span><b>2.15 s</b></span></div>
+      </div>
+      <div class="metric">
+        <strong>CPU energy</strong>
+        <div class="run"><span>Fast cores</span><span class="track"><span class="fill" style="--part:1"><span class="squiggle"></span></span><b>2.83 J</b></span></div>
+        <div class="run"><span>Efficient cores</span><span class="track"><span class="fill" style="--part:.119"></span><b>0.34 J</b></span></div>
+      </div>
+      <figcaption>The same <code>gzip</code> job, measured with watt-sampler on an Apple M4. It took 3.5 times as long on the efficient cores and used 88% less CPU energy. Timing alone would not show that.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="split">
+    <div>
+      <h2>Compare two versions on your machine</h2>
+      <p><a href="https://github.com/wattlint/watt-sampler">watt-sampler</a> runs both commands in turns, reads the energy counters of the CPU and GPU, and tells you whether the difference is larger than the noise.</p>
+      <p>It also reports time, CPU time, instructions, memory and disk use.</p>
+    </div>
+    <div>
+<pre tabindex="0"><code>cargo install --locked \
+  --git https://github.com/wattlint/watt-sampler
+
+watt-sampler compare \
+  --baseline ./old-build \
+  --current ./new-build</code></pre>
+      <p>Or download a binary for Linux or macOS from the <a href="https://github.com/wattlint/watt-sampler/releases">releases page</a>.</p>
+    </div>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>Check every pull request</h2>
+      <p><a href="https://github.com/wattlint/energy-gate">energy-gate</a> is a GitHub Action. It builds the pull request and its base commit, measures both, comments with the result, and fails if the use went up too much.</p>
+      <p>GitHub's own runners have no energy counters. There it can compare CPU time, as in this example. To measure energy, use your own machine as the runner.</p>
+    </div>
+<pre tabindex="0"><code>permissions:
+  contents: read
+  pull-requests: write
+
+steps:
+  - uses: actions/checkout@v7
+  - uses: wattlint/energy-gate@v0.2.1
+    with:
+      build-command: cargo build --release
+      benchmark-command: ./target/release/benchmark
+      domains: none</code></pre>
+  </section>
+
+  <section>
+    <h2>It measures, or it says it cannot</h2>
+    <p>Many tools fall back to an estimate when a machine has no energy counters. WattLint does not. You can still compare everything else there.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Supported machines">
+      <table>
+        <thead><tr><th scope="col">Machine</th><th scope="col">Energy</th><th scope="col">Tested so far</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Mac with Apple silicon</th><td>CPU energy of your command</td><td>Yes, on an M4</td></tr>
+          <tr><th scope="row">Physical Linux machine, Intel or AMD</th><td>Whole CPU, and NVIDIA GPU</td><td>Only with simulated CPU counters</td></tr>
+          <tr><th scope="row">GitHub-hosted runner or other virtual machine</th><td>None, other metrics only</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Have a Linux machine? You can help</h2>
+    <p>WattLint is at an early stage and has not been tested on a physical Linux machine yet. If you have one with an Intel or AMD CPU, run <code>watt-sampler check-hardware</code> and send the result, whether it worked or not.</p>
+    <p><a class="button" href="https://github.com/wattlint/watt-sampler/issues/new/choose">Send a hardware report</a></p>
+  </section>
+
+  <section>
+    <h2>How the example was measured</h2>
+    <p>This is a comparison of 7 runs each after 2 warm-up runs, on a 37 MB text file, with watt-sampler 0.2.0. The chart shows the medians. macOS runs a command on the efficient cores with <code>taskpolicy -b</code>.</p>
+<pre tabindex="0"><code>watt-sampler compare \
+  --baseline "gzip -kf words.txt" \
+  --current "taskpolicy -b gzip -kf words.txt"</code></pre>
+    <p>The 95% confidence interval of the energy change is -88.6% to -87.4%. Both versions executed almost the same number of instructions, 4.83 and 4.85 billion. The Mac was in normal use, and the runs on the efficient cores varied by 23%, which is more than we recommend.</p>
+    <p>The figures cover the CPU only. The screen, memory and power supply also use energy for as long as a job runs, so the saving for the whole computer is smaller.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><p>MIT license. This page uses no cookies, scripts or trackers. <a href="https://github.com/wattlint/wattlint.github.io">Source</a></p></div>
+</footer>
+</body>
+</html>
